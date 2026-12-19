@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"strings"
+	"time"
 )
 
 // geminiResearch เช็คราคาตลาดด้วย Gemini ทำ 2 ขั้น (ค้น Google พร้อมตอบเป็น JSON ในครั้งเดียวไม่ได้)
@@ -42,8 +43,30 @@ func geminiSearchResearch(ctx context.Context, searcher WebSearcher, writer Gemi
 	return searchResearch(ctx, searcher, geminiAsker(writer), prompt)
 }
 
+// quickAskTimeout งานถามสั้น ๆ (เช่น อ่านชื่อสินค้าจากผลค้นเว็บ) รอแต่ละรุ่นนานสุดเท่านี้ ไม่ตอบ → ลองรุ่นสำรองเลย
+// (ผู้ใช้รออยู่หน้าจอ — รุ่นหลักเคยค้างเกิน 60 วินาที ทั้งที่รุ่นสำรองตอบได้ในไม่กี่วินาที)
+const quickAskTimeout = 10 * time.Second
+
+// quickGeminiModel รุ่นเล็ก ตอบเร็ว ลองก่อนสำหรับงานถามสั้น ๆ (ยุ่ง → ลองรุ่นหลัก / รุ่นสำรองต่อ)
+const quickGeminiModel = "gemini-3.5-flash-lite"
+
+// GeminiJSONAsker ตัวถาม Gemini ฟรี (GEMINI_API_KEY ใน .env) ให้ตอบเป็น JSON — มีรุ่นสำรองเมื่อรุ่นหลักยุ่ง / โควตาเต็ม
+// ไว้ให้ feature อื่นใช้ เช่น หาชื่อสินค้าจากบาร์โค้ด (barcode) / ไม่มี key = nil
+// สร้างตัวลองรุ่นใหม่ทุกครั้งที่ถาม (ตัวลองรุ่นจำว่ารุ่นไหนใช้ได้ล่าสุด ใช้ร่วมหลาย request พร้อมกันไม่ได้)
+func GeminiJSONAsker(cfg Config) JSONAsker {
+	if cfg.GeminiKey == "" {
+		return nil
+	}
+	models := geminiModelsOf(quickGeminiModel, append([]string{geminiModelOf(cfg)}, geminiFallbacksOf(cfg)...))
+	return func(ctx context.Context, system, input string, schema map[string]any) (string, error) {
+		gemini := newFallbackGemini(models, func(model string) Gemini { return NewGemini(cfg.GeminiKey, model) })
+		gemini.timeout = quickAskTimeout
+		return geminiAsker(gemini)(ctx, system, input, schema)
+	}
+}
+
 // geminiAsker ถาม Gemini ครั้งเดียวให้ตอบเป็น JSON ตาม schema (responseMimeType + responseJsonSchema)
-func geminiAsker(gemini Gemini) jsonAsker {
+func geminiAsker(gemini Gemini) JSONAsker {
 	return func(ctx context.Context, system, input string, schema map[string]any) (string, error) {
 		resp, err := gemini.Generate(ctx, geminiRequest{
 			SystemInstruction: geminiContent{Parts: []json.RawMessage{geminiText(system)}},

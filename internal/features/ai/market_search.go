@@ -9,9 +9,9 @@ import (
 // maxSearchSnippet ตัดข้อความแต่ละหน้าไม่เกินกี่ตัวอักษร
 const maxSearchSnippet = 600
 
-// jsonAsker ถาม AI 1 ครั้งให้ตอบเป็น JSON ตาม schema ได้ข้อความ JSON กลับ
+// JSONAsker ถาม AI 1 ครั้งให้ตอบเป็น JSON ตาม schema ได้ข้อความ JSON กลับ
 // Gemini (geminiAsker) และ AI แบบ OpenAI (openAIAsker) ใช้ขั้นตอนเช็คราคาตลาดแบบค้นเว็บเองชุดเดียวกัน
-type jsonAsker func(ctx context.Context, system, input string, schema map[string]any) (string, error)
+type JSONAsker func(ctx context.Context, system, input string, schema map[string]any) (string, error)
 
 // querySchema รูปแบบ JSON ของคำค้นที่ให้ AI คิด: คำค้น + แหล่งที่ควรค้น
 var querySchema = map[string]any{
@@ -37,7 +37,7 @@ var querySchema = map[string]any{
 //  1. AI คิดคำค้น 2–3 คำ + เลือกแหล่ง: ร้านค้าในไทย (ทั้งเว็บไทย + Shopee / Lazada) หรือตลาดกลาง (ของสด)
 //  2. searcher ค้นตาม searchPlan (ครั้งละ 1 เครดิต ไม่เกิน maxSearches) รวมผลที่ไม่ซ้ำ พร้อมป้ายบอกแหล่ง
 //  3. AI จัดผลค้นหาเป็นผลเช็คราคาตลาด — แหล่งที่มาเฉพาะลิงก์ที่ค้นเจอจริง
-func searchResearch(ctx context.Context, searcher WebSearcher, ask jsonAsker, prompt string) (MarketReport, error) {
+func searchResearch(ctx context.Context, searcher WebSearcher, ask JSONAsker, prompt string) (MarketReport, error) {
 	queries, err := searchQueries(ctx, ask, prompt)
 	if err != nil {
 		return MarketReport{}, err
@@ -62,7 +62,7 @@ func searchResearch(ctx context.Context, searcher WebSearcher, ask jsonAsker, pr
 }
 
 // searchQueries ให้ AI คิดคำค้น + แหล่งจากข้อมูลสินค้า (ตอบเป็น JSON) — คำค้นที่ใช้ได้ไม่ซ้ำ
-func searchQueries(ctx context.Context, ask jsonAsker, prompt string) ([]plannedQuery, error) {
+func searchQueries(ctx context.Context, ask JSONAsker, prompt string) ([]plannedQuery, error) {
 	text, err := ask(ctx, queryPrompt, prompt, querySchema)
 	if err != nil {
 		return nil, err
@@ -82,7 +82,7 @@ func searchQueries(ctx context.Context, ask jsonAsker, prompt string) ([]planned
 
 // writeReport ขั้นสุดท้าย: ส่งข้อมูลสินค้า + ผลค้นหา + ลิงก์ ให้ AI จัดเป็นผลเช็คราคาตลาด (JSON ตาม reportSchema)
 // แหล่งที่มาเก็บเฉพาะลิงก์ที่ค้นเจอจริง (AI แต่งลิงก์เองไม่ได้)
-func writeReport(ctx context.Context, ask jsonAsker, prompt, findings string, links []MarketSource) (MarketReport, error) {
+func writeReport(ctx context.Context, ask JSONAsker, prompt, findings string, links []MarketSource) (MarketReport, error) {
 	text, err := ask(ctx, reportPrompt, reportInput(prompt, findings, links), reportSchema)
 	if err != nil {
 		return MarketReport{}, err

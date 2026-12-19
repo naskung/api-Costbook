@@ -88,5 +88,6 @@ func productFrom(code string, body offResponse) (Product, error) {
 		Name:     name,
 		Brand:    firstBrand(body.Product.Brands),
 		Quantity: firstNonEmpty(body.Product.Quantity),
+		Source:   sourceOpenFoodFacts,
 	}, nil
 }

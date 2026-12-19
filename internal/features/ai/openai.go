@@ -246,7 +246,7 @@ func openAIChat(ctx context.Context, client OpenAI, tools toolbox, history []Cha
 
 // openAIAsker ถามครั้งเดียวให้ตอบเป็น JSON ตาม schema (ใส่ schema ไว้ในคำสั่ง ไม่ใช้ response_format
 // เพราะแต่ละเจ้ารองรับไม่เหมือนกัน) แล้วตัดเอาเฉพาะ JSON object ในคำตอบ
-func openAIAsker(client OpenAI) jsonAsker {
+func openAIAsker(client OpenAI) JSONAsker {
 	return func(ctx context.Context, system, input string, schema map[string]any) (string, error) {
 		schemaJSON, err := json.Marshal(schema)
 		if err != nil {

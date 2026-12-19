@@ -167,3 +167,12 @@ func TestHandler_CheckMarket_GeminiSearchModelFromEnv(t *testing.T) {
 		t.Errorf("GEMINI_SEARCH_MODEL ต้องเปลี่ยนรุ่นที่ค้นได้ ได้ %d %v", rec.Code, models)
 	}
 }
+
+func TestGeminiJSONAsker_NeedsKey(t *testing.T) {
+	if GeminiJSONAsker(Config{}) != nil {
+		t.Errorf("ไม่มี GEMINI_API_KEY ต้องได้ nil (ไม่มี AI ฟรีให้ใช้)")
+	}
+	if GeminiJSONAsker(Config{GeminiKey: "test-key"}) == nil {
+		t.Errorf("มี key ต้องได้ตัวถาม")
+	}
+}

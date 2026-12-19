@@ -33,7 +33,7 @@ func TestOpenFoodFacts_Find(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ต้องไม่มี error ได้ %v", err)
 	}
-	want := Product{Code: "8850124003850", Name: "Nestle Pure Life", Brand: "Nestlé", Quantity: "600 mL"}
+	want := Product{Code: "8850124003850", Name: "Nestle Pure Life", Brand: "Nestlé", Quantity: "600 mL", Source: sourceOpenFoodFacts}
 	if got != want {
 		t.Errorf("ได้ %+v, ต้องได้ %+v", got, want)
 	}

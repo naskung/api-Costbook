@@ -64,10 +64,6 @@ func New(cfg config.Config, db *pgxpool.Pool) *gin.Engine {
 	categoryHandler := category.NewHandler(categoryRepo)
 	categoryHandler.RegisterRoutes(api, authRequired)
 
-	// สแกนบาร์โค้ดในฟอร์มสินค้า → ถาม Open Food Facts (ฟรี) เอาชื่อ / ยี่ห้อ / ขนาดมากรอกให้
-	barcodeHandler := barcode.NewHandler(barcode.NewOpenFoodFacts())
-	barcodeHandler.RegisterRoutes(api, authRequired)
-
 	costRepo := cost.NewPostgresRepository(db)
 	costHandler := cost.NewHandler(costRepo)
 	costHandler.RegisterRoutes(api, authRequired)
@@ -100,6 +96,14 @@ func New(cfg config.Config, db *pgxpool.Pool) *gin.Engine {
 	}
 	aiHandler := ai.NewHandler(ai.NewPostgresRepository(db), shop, aiConfig)
 	aiHandler.RegisterRoutes(api, authRequired)
+
+	// สแกนบาร์โค้ดในฟอร์มสินค้า → หาชื่อ / ยี่ห้อ / ขนาดมากรอกให้ (ฟรีทั้งคู่):
+	// Open Food Facts ก่อน → ไม่เจอค่อยค้นเว็บ (Tavily) ให้ Gemini อ่านผล (ไม่มี key ตัวใดตัวหนึ่ง = ไม่ค้นเว็บ)
+	barcodeHandler := barcode.NewHandler(
+		barcode.NewOpenFoodFacts(),
+		barcode.NewWebFinder(ai.NewTavily(cfg.TavilyAPIKey), ai.GeminiJSONAsker(aiConfig)),
+	)
+	barcodeHandler.RegisterRoutes(api, authRequired)
 
 	return r
 }

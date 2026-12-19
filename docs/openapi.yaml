@@ -3,7 +3,7 @@
 openapi: 3.0.3
 info:
   title: CostBook API
-  version: 0.19.0
+  version: 0.20.0
   description: |
     API ของ CostBook — คำนวณต้นทุนสินค้า, ใบกำกับภาษี, รายรับ-รายจ่าย, stock
 
@@ -1829,8 +1829,10 @@ paths:
       tags: [barcode]
       summary: หาชื่อ / ยี่ห้อ / ขนาดสินค้าจากเลขบาร์โค้ด
       description: |
-        API ไปถาม Open Food Facts (ฟรี ไม่ต้องมี key) — ส่วนใหญ่มีแต่อาหาร / เครื่องดื่ม / ของใช้ สินค้าไทยประมาณ 11,000 รายการ
-        มีชื่อไทยใช้ชื่อไทยก่อน / ไม่มีราคา (ร้านกรอกเอง) / รอนานสุด 8 วินาที
+        ถามทีละแหล่ง (ฟรีทั้งคู่) เจอที่ไหนก่อนใช้ที่นั่น — `source` บอกว่ามาจากไหน
+        1. Open Food Facts (ไม่ต้องมี key) — ส่วนใหญ่อาหาร / เครื่องดื่ม / ของใช้ สินค้าไทยประมาณ 11,000 รายการ
+        2. ค้นเว็บ (Tavily) แล้วให้ Gemini ฟรีอ่าน — ใช้เฉพาะผลค้นหาที่มีเลขบาร์โค้ดนี้จริง (ไม่มี = ไม่เจอ ไม่ให้ AI เดา) / ต้องมี TAVILY_API_KEY + GEMINI_API_KEY
+        มีชื่อไทยใช้ชื่อไทยก่อน / ไม่มีราคา (ร้านกรอกเอง) / รอรวมนานสุด 40 วินาที
       operationId: getBarcodeProduct
       security:
         - bearerAuth: []
@@ -3615,7 +3617,7 @@ components:
 
     BarcodeProduct:
       type: object
-      required: [code, name, brand, quantity]
+      required: [code, name, brand, quantity, source]
       properties:
         code:
           type: string
@@ -3632,6 +3634,10 @@ components:
           type: string
           description: ขนาด / ปริมาณ (ไม่มี = "")
           example: 600 mL
+        source:
+          type: string
+          enum: [open_food_facts, web]
+          description: open_food_facts = ฐานข้อมูลสินค้าฟรี / web = ค้นเว็บแล้ว AI อ่าน (หน้าเว็บเตือนให้ตรวจก่อนบันทึก)
 
     QuotationSummary:
       type: object
